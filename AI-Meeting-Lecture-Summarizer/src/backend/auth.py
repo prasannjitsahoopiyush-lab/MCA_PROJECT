@@ -17,8 +17,12 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pymongo.asynchronous.database import AsyncDatabase
 
-from config import settings
-from database import get_database
+try:
+    from .config import settings
+    from .database import get_database
+except ImportError:
+    from config import settings
+    from database import get_database
 
 bearer_scheme = HTTPBearer(auto_error=False)
 

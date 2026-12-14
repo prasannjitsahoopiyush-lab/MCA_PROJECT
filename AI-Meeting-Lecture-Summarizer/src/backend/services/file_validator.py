@@ -9,7 +9,10 @@ from pathlib import Path
 
 from fastapi import HTTPException, UploadFile, status
 
-from config import settings
+try:
+    from ..config import settings
+except ImportError:
+    from config import settings
 
 DOCUMENT_EXTENSIONS = {".pdf", ".docx", ".txt"}
 AUDIO_EXTENSIONS = {".mp3", ".wav", ".m4a", ".webm", ".ogg"}

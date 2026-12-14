@@ -15,12 +15,20 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pymongo.errors import PyMongoError
 
-from config import settings
-from database import db_manager, get_database
-from routes import auth as auth_routes
-from routes import files as file_routes
-from routes import health as health_routes
-from routes import summaries as summary_routes
+try:
+    from .config import settings
+    from .database import db_manager, get_database
+    from .routes import auth as auth_routes
+    from .routes import files as file_routes
+    from .routes import health as health_routes
+    from .routes import summaries as summary_routes
+except ImportError:
+    from config import settings
+    from database import db_manager, get_database
+    from routes import auth as auth_routes
+    from routes import files as file_routes
+    from routes import health as health_routes
+    from routes import summaries as summary_routes
 
 logging.basicConfig(
     level=logging.INFO,

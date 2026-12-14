@@ -4,8 +4,12 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from config import settings
-from database import db_manager
+try:
+    from ..config import settings
+    from ..database import db_manager
+except ImportError:
+    from config import settings
+    from database import db_manager
 
 router = APIRouter(prefix="/api", tags=["health"])
 

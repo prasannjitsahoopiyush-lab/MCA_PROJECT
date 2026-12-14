@@ -23,7 +23,7 @@ class Settings:
 
     def __init__(self) -> None:
         self.app_env: str = os.getenv("APP_ENV", "development").strip().lower()
-        self.host: str = os.getenv("HOST", "127.0.0.1").strip()
+        self.host: str = os.getenv("HOST", "0.0.0.0").strip()
         self.port: int = int(os.getenv("PORT", "8000"))
 
         raw_origins = os.getenv(

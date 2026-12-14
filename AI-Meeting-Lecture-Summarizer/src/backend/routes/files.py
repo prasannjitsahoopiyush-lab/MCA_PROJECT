@@ -10,12 +10,20 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, 
 from pymongo import DESCENDING
 from pymongo.asynchronous.database import AsyncDatabase
 
-from auth import get_current_user, rate_limiter
-from database import get_database
-from models import UploadedFileDetailResponse, UploadedFileResponse
-from services.extractor import extract_text_from_document
-from services.file_validator import safe_resolve_upload_path, validate_and_save_upload
-from services.transcriber import transcribe_audio
+try:
+    from ..auth import get_current_user, rate_limiter
+    from ..database import get_database
+    from ..models import UploadedFileDetailResponse, UploadedFileResponse
+    from ..services.extractor import extract_text_from_document
+    from ..services.file_validator import safe_resolve_upload_path, validate_and_save_upload
+    from ..services.transcriber import transcribe_audio
+except ImportError:
+    from auth import get_current_user, rate_limiter
+    from database import get_database
+    from models import UploadedFileDetailResponse, UploadedFileResponse
+    from services.extractor import extract_text_from_document
+    from services.file_validator import safe_resolve_upload_path, validate_and_save_upload
+    from services.transcriber import transcribe_audio
 
 router = APIRouter(prefix="/api/files", tags=["files"])
 

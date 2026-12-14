@@ -13,29 +13,54 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, WebSocke
 from pymongo import DESCENDING, ReturnDocument
 from pymongo.asynchronous.database import AsyncDatabase
 
-from auth import get_current_user, rate_limiter
-from database import get_database
-from models import (
-    ActionItem,
-    ContentType,
-    GenerateSummaryRequest,
-    MeetingChatMessage,
-    MeetingEndRequest,
-    MeetingJoinRequest,
-    MeetingListItem,
-    MeetingMinutes,
-    MeetingPublicRoomResponse,
-    MeetingResponse,
-    MeetingStartRequest,
-    MeetingStatus,
-    MeetingSummarizeRequest,
-    MeetingUpdateRequest,
-    SummaryLength,
-    SummaryListItem,
-    SummaryResponse,
-)
-from services.ai_summarizer import generate_summary
-from services.exporter import export_summary_content, sanitize_download_basename
+try:
+    from ..auth import get_current_user, rate_limiter
+    from ..database import get_database
+    from ..models import (
+        ActionItem,
+        ContentType,
+        GenerateSummaryRequest,
+        MeetingChatMessage,
+        MeetingEndRequest,
+        MeetingJoinRequest,
+        MeetingListItem,
+        MeetingMinutes,
+        MeetingPublicRoomResponse,
+        MeetingResponse,
+        MeetingStartRequest,
+        MeetingStatus,
+        MeetingSummarizeRequest,
+        MeetingUpdateRequest,
+        SummaryLength,
+        SummaryListItem,
+        SummaryResponse,
+    )
+    from ..services.ai_summarizer import generate_summary
+    from ..services.exporter import export_summary_content, sanitize_download_basename
+except ImportError:
+    from auth import get_current_user, rate_limiter
+    from database import get_database
+    from models import (
+        ActionItem,
+        ContentType,
+        GenerateSummaryRequest,
+        MeetingChatMessage,
+        MeetingEndRequest,
+        MeetingJoinRequest,
+        MeetingListItem,
+        MeetingMinutes,
+        MeetingPublicRoomResponse,
+        MeetingResponse,
+        MeetingStartRequest,
+        MeetingStatus,
+        MeetingSummarizeRequest,
+        MeetingUpdateRequest,
+        SummaryLength,
+        SummaryListItem,
+        SummaryResponse,
+    )
+    from services.ai_summarizer import generate_summary
+    from services.exporter import export_summary_content, sanitize_download_basename
 
 router = APIRouter(prefix="/api/summaries", tags=["summaries"])
 meetings_router = APIRouter(prefix="/api/meetings", tags=["meetings"])

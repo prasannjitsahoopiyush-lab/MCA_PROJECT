@@ -12,7 +12,10 @@ from pathlib import Path
 import httpx
 from fastapi import HTTPException, status
 
-from config import settings
+try:
+    from ..config import settings
+except ImportError:
+    from config import settings
 
 logger = logging.getLogger(__name__)
 

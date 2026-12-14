@@ -10,26 +10,48 @@ from fastapi.security import HTTPAuthorizationCredentials
 from pymongo.asynchronous.database import AsyncDatabase
 from pymongo.errors import DuplicateKeyError
 
-from auth import (
-    bearer_scheme,
-    create_access_token,
-    decode_access_token,
-    get_client_ip,
-    get_current_user,
-    hash_password,
-    login_tracker,
-    rate_limiter,
-    revoke_token_jti,
-    verify_password,
-)
-from database import get_database
-from models import (
-    AuthTokenResponse,
-    ChangePasswordRequest,
-    UserLoginRequest,
-    UserRegisterRequest,
-    UserResponse,
-)
+try:
+    from ..auth import (
+        bearer_scheme,
+        create_access_token,
+        decode_access_token,
+        get_client_ip,
+        get_current_user,
+        hash_password,
+        login_tracker,
+        rate_limiter,
+        revoke_token_jti,
+        verify_password,
+    )
+    from ..database import get_database
+    from ..models import (
+        AuthTokenResponse,
+        ChangePasswordRequest,
+        UserLoginRequest,
+        UserRegisterRequest,
+        UserResponse,
+    )
+except ImportError:
+    from auth import (
+        bearer_scheme,
+        create_access_token,
+        decode_access_token,
+        get_client_ip,
+        get_current_user,
+        hash_password,
+        login_tracker,
+        rate_limiter,
+        revoke_token_jti,
+        verify_password,
+    )
+    from database import get_database
+    from models import (
+        AuthTokenResponse,
+        ChangePasswordRequest,
+        UserLoginRequest,
+        UserRegisterRequest,
+        UserResponse,
+    )
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 

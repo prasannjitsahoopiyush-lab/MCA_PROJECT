@@ -127,6 +127,24 @@ Open your browser at:
 - **Web App:** http://127.0.0.1:8000
 - **Interactive API Docs (Swagger):** http://127.0.0.1:8000/docs
 
+## Container Deployment
+
+The repository includes a production Docker image and Render blueprint:
+
+```bash
+docker build -t note-pulse-ai .
+docker run --rm -p 8000:8000 \
+  -e APP_ENV=production \
+  -e JWT_SECRET_KEY="<long-random-secret>" \
+  -e MONGODB_URI="<mongodb-atlas-or-managed-mongodb-uri>" \
+  -e GEMINI_API_KEY="<api-key>" \
+  note-pulse-ai
+```
+
+Set `MONGODB_URI`, `JWT_SECRET_KEY`, and `GEMINI_API_KEY` (or `OPENAI_API_KEY`) as
+encrypted environment variables in the hosting platform. A Render deployment can use
+`render.yaml`; it will still require the external MongoDB and AI values.
+
 ---
 
 ## REST API Reference

@@ -15,8 +15,12 @@ import httpx
 from fastapi import HTTPException, status
 from pydantic import ValidationError
 
-from config import settings
-from models import AISummaryOutput, ContentType, SummaryLength
+try:
+    from ..config import settings
+    from ..models import AISummaryOutput, ContentType, SummaryLength
+except ImportError:
+    from config import settings
+    from models import AISummaryOutput, ContentType, SummaryLength
 
 logger = logging.getLogger(__name__)
 
