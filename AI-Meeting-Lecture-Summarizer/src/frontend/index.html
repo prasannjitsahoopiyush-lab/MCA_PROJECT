@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NotePulse AI — Meeting &amp; Lecture Summarizer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">NP</div>
+        <div class="brand-text">
+          <span class="brand-name">NotePulse AI</span>
+          <span class="brand-sub">Meeting &amp; Lecture Summarizer</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-view="studio">
+          <span class="nav-icon" aria-hidden="true">✦</span>
+          <span>Studio</span>
+        </button>
+        <button type="button" class="nav-item" data-view="meetings">
+          <span class="nav-icon" aria-hidden="true">📅</span>
+          <span>Live Meeting</span>
+          <span class="nav-badge" id="nav-meetings-count">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="audio">
+          <span class="nav-icon" aria-hidden="true">🎙</span>
+          <span>Audio to Summary</span>
+        </button>
+        <button type="button" class="nav-item" data-view="files">
+          <span class="nav-icon" aria-hidden="true">📁</span>
+          <span>My Files</span>
+          <span class="nav-badge" id="nav-files-count">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="history">
+          <span class="nav-icon" aria-hidden="true">🗂</span>
+          <span>History</span>
+          <span class="nav-badge" id="nav-history-count">0</span>
+        </button>
+      </nav>
+    </aside>
+
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <!-- Main Workspace -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-label="Toggle menu">☰</button>
+          <h1 class="page-title" id="page-title">Studio</h1>
+          <button type="button" class="live-meeting-pill hidden" id="topbar-live-pill" title="Return to active meeting">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>Live</span>
+            <span id="topbar-live-timer">00:00</span>
+          </button>
+        </div>
+        <div class="topbar-right">
+          <nav class="topbar-links" aria-label="Utility navigation">
+            <button type="button" class="topbar-link-btn" id="open-about-btn">About</button>
+            <button type="button" class="topbar-link-btn" id="open-help-btn">Help</button>
+          </nav>
+          <button type="button" class="icon-btn" id="theme-toggle-btn" aria-label="Toggle theme" title="Toggle light/dark theme">🌙</button>
+          <div class="auth-area" id="auth-area">
+            <button type="button" class="btn btn-primary btn-sm" id="open-auth-btn">Sign In</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- Global Alert Banner -->
+        <div class="alert-banner hidden" id="global-alert" role="alert">
+          <span id="global-alert-text"></span>
+          <button type="button" class="alert-close" id="global-alert-close" aria-label="Dismiss alert">×</button>
+        </div>
+
+        <!-- VIEW: STUDIO -->
+        <section class="view active" id="view-studio">
+          <!-- KPI Row -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Summaries Created</span>
+              <strong class="kpi-value" id="kpi-summaries">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Meetings Recorded</span>
+              <strong class="kpi-value" id="kpi-meetings">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Uploaded Materials</span>
+              <strong class="kpi-value" id="kpi-files">0</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Action Items Extracted</span>
+              <strong class="kpi-value" id="kpi-actions">0</strong>
+            </div>
+          </div>
+
+          <div class="studio-grid">
+            <!-- Left column: Upload & Configure -->
+            <div class="studio-controls">
+              <div class="card">
+                <div class="card-header">
+                  <h2>1. Upload Material</h2>
+                  <span class="card-hint">PDF, DOCX, TXT, MP3, WAV, M4A, WEBM, OGG</span>
+                </div>
+                <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload file dropzone">
+                  <div class="dropzone-icon" aria-hidden="true">⬆</div>
+                  <p class="dropzone-title">Drag &amp; drop a file here, or click to browse</p>
+                  <p class="dropzone-sub" id="dropzone-limit">Maximum file size: 25 MB</p>
+                  <input type="file" id="file-input" class="sr-only" accept=".pdf,.docx,.txt,.mp3,.wav,.m4a,.webm,.ogg">
+                </div>
+
+                <div class="upload-progress hidden" id="upload-progress">
+                  <div class="progress-meta">
+                    <span id="upload-filename">Uploading…</span>
+                    <span id="upload-percent">0%</span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" id="upload-progress-fill"></div>
+                  </div>
+                  <p class="progress-stage" id="upload-stage">Transferring file…</p>
+                </div>
+
+                <div class="inline-error hidden" id="upload-error" role="alert"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h2>2. Generate AI Summary</h2>
+                </div>
+                <form id="generate-form" class="stack-form">
+                  <label class="field">
+                    <span class="field-label">Select Uploaded File</span>
+                    <select id="select-file" class="input" required>
+                      <option value="">Upload a file first…</option>
+                    </select>
+                  </label>
+
+                  <div class="field-row">
+                    <label class="field">
+                      <span class="field-label">Content Type</span>
+                      <select id="select-content-type" class="input">
+                        <option value="lecture">Lecture</option>
+                        <option value="meeting">Meeting</option>
+                        <option value="document">Document</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Summary Length</span>
+                      <select id="select-summary-length" class="input">
+                        <option value="detailed">Detailed</option>
+                        <option value="short">Short</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <label class="field">
+                    <span class="field-label">Custom Focus <span class="muted">(optional)</span></span>
+                    <textarea id="input-custom-focus" class="input textarea" rows="2" maxlength="500" placeholder="e.g., Focus on exam definitions, project deadlines, or budget decisions…"></textarea>
+                  </label>
+
+                  <div class="inline-error hidden" id="generate-error" role="alert"></div>
+
+                  <button type="submit" class="btn btn-primary btn-block" id="generate-btn">
+                    <span class="btn-spinner hidden" id="generate-spinner"></span>
+                    <span id="generate-btn-label">Generate AI Summary</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Right column: Active Summary Viewer -->
+            <div class="studio-output">
+              <div class="card summary-card" id="summary-viewer-card">
+                <div class="empty-state" id="summary-empty-state">
+                  <div class="empty-icon" aria-hidden="true">📝</div>
+                  <h3>No summary selected yet</h3>
+                  <p>Upload a lecture document or meeting recording, start a Live Meeting, or use Audio to Summary to generate structured AI insights.</p>
+                </div>
+
+                <div class="summary-content hidden" id="summary-content">
+                  <div class="summary-header">
+                    <div class="summary-meta-wrap">
+                      <div class="pill-row">
+                        <span class="pill" id="sv-type-pill">Lecture</span>
+                        <span class="pill pill-subtle" id="sv-length-pill">Detailed</span>
+                        <span class="pill pill-subtle" id="sv-model-pill"></span>
+                      </div>
+                      <h2 class="summary-title" id="sv-title"></h2>
+                      <p class="summary-source" id="sv-source"></p>
+                    </div>
+                    <div class="summary-actions">
+                      <button type="button" class="btn btn-secondary btn-sm" id="copy-summary-btn">Copy</button>
+                      <div class="download-group">
+                        <select id="download-format" class="input input-sm" aria-label="Download format">
+                          <option value="pdf">PDF (.pdf)</option>
+                          <option value="docx">Word (.docx)</option>
+                          <option value="txt">Text (.txt)</option>
+                          <option value="md">Markdown (.md)</option>
+                          <option value="json">JSON (.json)</option>
+                        </select>
+                        <button type="button" class="btn btn-secondary btn-sm" id="download-summary-btn">Download</button>
+                      </div>
+                      <button type="button" class="btn btn-danger btn-sm" id="delete-summary-btn">Delete</button>
+                    </div>
+                  </div>
+
+                  <div class="warning-strip hidden" id="sv-truncated-banner">
+                    Source text exceeded the configured context limit and was truncated before summarization.
+                  </div>
+
+                  <div class="tabs" role="tablist" aria-label="Summary sections">
+                    <button type="button" class="tab active" role="tab" data-tab="overview">Overview</button>
+                    <button type="button" class="tab" role="tab" data-tab="keypoints">Key Points</button>
+                    <button type="button" class="tab" role="tab" data-tab="actions">Action Items</button>
+                    <button type="button" class="tab" role="tab" data-tab="notes">Lecture Notes</button>
+                    <button type="button" class="tab" role="tab" data-tab="minutes">Meeting Minutes</button>
+                    <button type="button" class="tab" role="tab" data-tab="questions">Questions</button>
+                    <button type="button" class="tab" role="tab" data-tab="transcript">Transcript</button>
+                  </div>
+
+                  <div class="tab-panel active" id="panel-overview">
+                    <p class="prose-text" id="sv-executive-summary"></p>
+                    <div class="keywords-section">
+                      <h4>Keywords</h4>
+                      <div class="keyword-list" id="sv-keywords"></div>
+                    </div>
+                  </div>
+
+                  <div class="tab-panel" id="panel-keypoints">
+                    <ul class="bullet-list" id="sv-key-points"></ul>
+                  </div>
+
+                  <div class="tab-panel" id="panel-actions">
+                    <div id="sv-action-items"></div>
+                  </div>
+
+                  <div class="tab-panel" id="panel-notes">
+                    <div class="notes-block" id="sv-lecture-notes"></div>
+                  </div>
+
+                  <div class="tab-panel" id="panel-minutes">
+                    <div id="sv-meeting-minutes"></div>
+                  </div>
+
+                  <div class="tab-panel" id="panel-questions">
+                    <ol class="numbered-list" id="sv-questions"></ol>
+                  </div>
+
+                  <div class="tab-panel" id="panel-transcript">
+                    <div class="notes-block" id="sv-transcript"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: LIVE MEETING & MEETING HISTORY -->
+        <section class="view" id="view-meetings">
+          <div class="meetings-layout">
+            <!-- Meeting Session Console -->
+            <div class="card meeting-console-card">
+              <div class="card-header">
+                <div class="meeting-header-title">
+                  <h2>Live Meeting Room</h2>
+                  <span class="pill pill-subtle" id="meeting-status-pill">Idle</span>
+                </div>
+                <div class="meeting-timer-box">
+                  <span class="meeting-timer" id="meeting-timer-display">00:00:00</span>
+                </div>
+              </div>
+
+              <!-- Pre-start / Join Mode Switcher -->
+              <div id="meeting-lobby-panel">
+                <div class="auth-tabs" id="meeting-lobby-tabs">
+                  <button type="button" class="auth-tab active" data-lobby-mode="start">Start New Meeting</button>
+                  <button type="button" class="auth-tab" data-lobby-mode="join">Join via Link / Code</button>
+                </div>
+
+                <!-- Start Meeting Form -->
+                <form id="meeting-start-form" class="stack-form">
+                  <label class="field">
+                    <span class="field-label">Meeting Title</span>
+                    <input type="text" id="meeting-start-title" class="input" maxlength="200" placeholder="e.g., Sprint Planning (default: Team Meeting)">
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">Invite Participants <span class="muted">(comma-separated, optional)</span></span>
+                    <input type="text" id="meeting-start-participants" class="input" maxlength="500" placeholder="e.g., Priya, Alex">
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">Agenda <span class="muted">(optional)</span></span>
+                    <textarea id="meeting-start-agenda" class="input textarea" rows="2" maxlength="2000" placeholder="Topics to discuss during this meeting…"></textarea>
+                  </label>
+
+                  <div class="meeting-start-options">
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="meeting-start-mic-call" checked>
+                      <span>Enable live voice call &amp; microphone when meeting starts</span>
+                    </label>
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="meeting-start-record-audio" checked>
+                      <span>Record meeting audio for AI summary</span>
+                    </label>
+                  </div>
+
+                  <div class="inline-error hidden" id="meeting-error" role="alert"></div>
+
+                  <button type="submit" class="btn btn-primary btn-block" id="start-meeting-btn">
+                    <span>▶ Start Meeting &amp; Generate Share Link</span>
+                  </button>
+                </form>
+
+                <!-- Join Meeting Form -->
+                <form id="meeting-join-form" class="stack-form hidden">
+                  <label class="field">
+                    <span class="field-label">Meeting Link or Room Code</span>
+                    <input type="text" id="meeting-join-code" class="input" maxlength="300" placeholder="Paste invite link or code (e.g., np-a4f1-9c2e)" required>
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">Your Display Name</span>
+                    <input type="text" id="meeting-join-name" class="input" maxlength="100" placeholder="Enter your name (e.g., Rahul)" required>
+                  </label>
+
+                  <div class="meeting-start-options">
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="meeting-join-mic" checked>
+                      <span>Join with microphone audio on</span>
+                    </label>
+                  </div>
+
+                  <div class="inline-error hidden" id="meeting-join-error" role="alert"></div>
+
+                  <button type="submit" class="btn btn-primary btn-block" id="join-meeting-btn">
+                    <span>🔗 Join Live Meeting</span>
+                  </button>
+                </form>
+              </div>
+
+              <!-- Active meeting room -->
+              <div id="meeting-active-panel" class="stack-form hidden">
+                <div class="meeting-active-meta">
+                  <div class="meeting-active-header-row">
+                    <div>
+                      <strong id="meeting-active-title-display">Team Meeting</strong>
+                      <p class="muted meeting-started-at" id="meeting-started-at-text"></p>
+                    </div>
+                    <span class="pill pill-subtle" id="meeting-role-badge">Host</span>
+                  </div>
+
+                  <!-- Shareable Invite Link Bar -->
+                  <div class="invite-link-bar">
+                    <div class="invite-code-row">
+                      <span class="muted">Room Code:</span>
+                      <code class="room-code-badge" id="meeting-room-code-text">—</code>
+                    </div>
+                    <div class="invite-url-row">
+                      <input type="text" id="meeting-invite-link-input" class="input input-sm" readonly aria-label="Shareable meeting link">
+                      <button type="button" class="btn btn-primary btn-sm" id="copy-meeting-link-btn">Copy Link</button>
+                      <button type="button" class="btn btn-secondary btn-sm" id="open-meeting-link-btn" title="Open join link in a new browser tab">New Tab</button>
+                    </div>
+                  </div>
+
+                  <!-- Call & Recording Toolbar -->
+                  <div class="meeting-control-buttons">
+                    <button type="button" class="btn btn-secondary btn-sm" id="meeting-toggle-mic-btn">🎙 Mic On</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="meeting-toggle-cam-btn">📹 Camera Off</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="meeting-pause-btn">⏸ Pause</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="meeting-mic-btn">⏺ Record Audio</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="meeting-captions-btn">💬 Captions</button>
+                    <button type="button" class="btn btn-danger btn-sm" id="end-meeting-btn">■ End Meeting</button>
+                    <button type="button" class="btn btn-danger btn-sm hidden" id="leave-meeting-btn">🚪 Leave Meeting</button>
+                  </div>
+                </div>
+
+                <!-- Real-Time Audio / Video Participant Stage -->
+                <div class="meeting-stage">
+                  <div class="meeting-stage-header">
+                    <h4>Participants in Room (<span id="meeting-peer-count">1</span>)</h4>
+                    <span class="muted" id="meeting-ws-status">Connecting…</span>
+                  </div>
+                  <div class="meeting-peers-grid" id="meeting-peers-grid"></div>
+                </div>
+
+                <div class="meeting-audio-status hidden" id="meeting-audio-status">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  <span id="meeting-audio-status-text">Microphone recording active…</span>
+                </div>
+
+                <!-- Live Meeting Chat -->
+                <div class="meeting-chat-card">
+                  <h4>Live Meeting Chat</h4>
+                  <div class="meeting-chat-messages" id="meeting-chat-messages"></div>
+                  <form id="meeting-chat-form" class="meeting-chat-form">
+                    <input type="text" id="meeting-chat-input" class="input input-sm" maxlength="2000" placeholder="Type a message to participants…">
+                    <button type="submit" class="btn btn-primary btn-sm">Send</button>
+                  </form>
+                </div>
+
+                <!-- Host Notes & Transcript Controls -->
+                <div id="meeting-host-fields" class="stack-form">
+                  <div class="field-row">
+                    <label class="field">
+                      <span class="field-label">Title</span>
+                      <input type="text" id="meeting-live-title" class="input" maxlength="200">
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Participants</span>
+                      <input type="text" id="meeting-live-participants" class="input" maxlength="500" placeholder="Comma-separated names">
+                    </label>
+                  </div>
+
+                  <label class="field">
+                    <span class="field-label">Agenda</span>
+                    <textarea id="meeting-live-agenda" class="input textarea" rows="2" maxlength="2000"></textarea>
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">Live Meeting Notes</span>
+                    <textarea id="meeting-live-notes" class="input textarea" rows="4" maxlength="50000" placeholder="Write decisions, highlights, and action items as the meeting happens…"></textarea>
+                  </label>
+
+                  <label class="field">
+                    <span class="field-label">Transcript / Captions <span class="muted">(auto-populated from captions or audio)</span></span>
+                    <textarea id="meeting-live-transcript" class="input textarea" rows="3" maxlength="120000" placeholder="Live speech captions or pasted transcript appear here…"></textarea>
+                  </label>
+
+                  <div class="meeting-end-footer">
+                    <label class="checkbox-row">
+                      <input type="checkbox" id="meeting-auto-summarize" checked>
+                      <span>Generate AI summary automatically when ending meeting</span>
+                    </label>
+                    <button type="button" class="btn btn-secondary btn-sm" id="save-meeting-notes-btn">Save Progress</button>
+                  </div>
+                </div>
+
+                <div class="upload-progress hidden" id="meeting-end-progress">
+                  <div class="progress-meta">
+                    <span id="meeting-end-progress-label">Ending meeting…</span>
+                    <span id="meeting-end-progress-pct"></span>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" id="meeting-end-progress-fill"></div>
+                  </div>
+                </div>
+
+                <div class="inline-error hidden" id="meeting-active-error" role="alert"></div>
+              </div>
+            </div>
+
+            <!-- Meeting History List -->
+            <div class="card meeting-history-card">
+              <div class="card-header">
+                <h2>Meeting History</h2>
+                <div class="filter-bar">
+                  <input type="search" id="meetings-search" class="input input-sm" placeholder="Search meetings, notes, participants…">
+                  <select id="meetings-filter-status" class="input input-sm" aria-label="Filter by meeting status">
+                    <option value="">All Meetings</option>
+                    <option value="ended">Ended</option>
+                    <option value="active">Active</option>
+                  </select>
+                  <button type="button" class="btn btn-secondary btn-sm" id="meetings-refresh-btn">Refresh</button>
+                </div>
+              </div>
+
+              <div class="empty-state hidden" id="meetings-empty-state">
+                <div class="empty-icon" aria-hidden="true">📅</div>
+                <h3>No meetings stored yet</h3>
+                <p>Start a live meeting to generate a shareable link, talk in real time, and store full history in MongoDB.</p>
+              </div>
+
+              <div class="meeting-history-list" id="meetings-history-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: AUDIO TO SUMMARY -->
+        <section class="view" id="view-audio">
+          <div class="studio-grid">
+            <!-- Left: Audio Recorder + File Picker + Options -->
+            <div class="studio-controls">
+              <div class="card">
+                <div class="card-header">
+                  <h2>1. Record or Select Audio</h2>
+                  <span class="card-hint">MP3, WAV, M4A, WEBM, OGG</span>
+                </div>
+
+                <div class="recorder-box">
+                  <div class="recorder-header">
+                    <span class="recorder-badge" id="audio-rec-status">Ready to record</span>
+                    <strong class="recorder-timer" id="audio-rec-timer">00:00</strong>
+                  </div>
+                  <div class="recorder-actions">
+                    <button type="button" class="btn btn-primary btn-sm" id="audio-rec-start-btn">🎙 Start Recording</button>
+                    <button type="button" class="btn btn-secondary btn-sm hidden" id="audio-rec-pause-btn">⏸ Pause</button>
+                    <button type="button" class="btn btn-danger btn-sm hidden" id="audio-rec-stop-btn">⏹ Stop</button>
+                    <button type="button" class="btn btn-secondary btn-sm hidden" id="audio-rec-clear-btn">Clear</button>
+                  </div>
+                  <audio id="audio-rec-preview" class="audio-preview hidden" controls></audio>
+                </div>
+
+                <div class="divider-or"><span>OR</span></div>
+
+                <div class="dropzone dropzone-compact" id="audio-dropzone" tabindex="0" role="button" aria-label="Upload audio file dropzone">
+                  <div class="dropzone-icon" aria-hidden="true">🎵</div>
+                  <p class="dropzone-title">Drop an audio file here, or click to select</p>
+                  <p class="dropzone-sub" id="audio-selected-name">No audio file selected</p>
+                  <input type="file" id="audio-file-input" class="sr-only" accept=".mp3,.wav,.m4a,.webm,.ogg,audio/*">
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <h2>2. Convert Audio to Summary</h2>
+                </div>
+                <form id="audio-convert-form" class="stack-form">
+                  <div class="field-row">
+                    <label class="field">
+                      <span class="field-label">Content Type</span>
+                      <select id="audio-content-type" class="input">
+                        <option value="meeting">Meeting</option>
+                        <option value="lecture">Lecture</option>
+                        <option value="document">General Audio</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span class="field-label">Summary Length</span>
+                      <select id="audio-summary-length" class="input">
+                        <option value="detailed">Detailed</option>
+                        <option value="short">Short</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <label class="field">
+                    <span class="field-label">Custom Focus <span class="muted">(optional)</span></span>
+                    <textarea id="audio-custom-focus" class="input textarea" rows="2" maxlength="500" placeholder="e.g., Highlight decisions, speakers, deadlines, or key concepts…"></textarea>
+                  </label>
+
+                  <div class="upload-progress hidden" id="audio-progress">
+                    <div class="progress-meta">
+                      <span id="audio-progress-label">Uploading audio…</span>
+                      <span id="audio-progress-pct">0%</span>
+                    </div>
+                    <div class="progress-track">
+                      <div class="progress-fill" id="audio-progress-fill"></div>
+                    </div>
+                    <p class="progress-stage" id="audio-progress-stage">Preparing audio pipeline…</p>
+                  </div>
+
+                  <div class="inline-error hidden" id="audio-error" role="alert"></div>
+
+                  <button type="submit" class="btn btn-primary btn-block" id="audio-convert-btn">
+                    <span class="btn-spinner hidden" id="audio-convert-spinner"></span>
+                    <span id="audio-convert-label">Convert Audio to Summary</span>
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <!-- Right: Transcript + Summary Result -->
+            <div class="studio-output">
+              <div class="card summary-card" id="audio-result-card">
+                <div class="empty-state" id="audio-empty-state">
+                  <div class="empty-icon" aria-hidden="true">🎧</div>
+                  <h3>Audio to Summary Pipeline</h3>
+                  <p>Record speech with your microphone or upload an audio file (.mp3, .wav, .m4a, .webm, .ogg). NotePulse AI will transcribe the audio and generate a structured summary automatically.</p>
+                </div>
+
+                <div class="summary-content hidden" id="audio-result-content">
+                  <div class="summary-header">
+                    <div class="summary-meta-wrap">
+                      <div class="pill-row">
+                        <span class="pill" id="ar-type-pill">Meeting</span>
+                        <span class="pill pill-subtle" id="ar-length-pill">Detailed</span>
+                        <span class="pill pill-subtle" id="ar-words-pill"></span>
+                      </div>
+                      <h2 class="summary-title" id="ar-title"></h2>
+                      <p class="summary-source" id="ar-source"></p>
+                    </div>
+                    <div class="summary-actions">
+                      <button type="button" class="btn btn-secondary btn-sm" id="ar-copy-btn">Copy</button>
+                      <button type="button" class="btn btn-secondary btn-sm" id="ar-open-studio-btn">Open in Studio</button>
+                    </div>
+                  </div>
+
+                  <div class="audio-result-grid">
+                    <div class="audio-result-section">
+                      <h4>Executive Summary</h4>
+                      <p class="prose-text" id="ar-executive-summary"></p>
+                    </div>
+
+                    <div class="audio-result-section">
+                      <h4>Key Points</h4>
+                      <ul class="bullet-list" id="ar-key-points"></ul>
+                    </div>
+
+                    <div class="audio-result-section">
+                      <h4>Action Items</h4>
+                      <div id="ar-action-items"></div>
+                    </div>
+
+                    <div class="audio-result-section">
+                      <h4>Full Audio Transcript</h4>
+                      <div class="notes-block transcript-scroll" id="ar-transcript"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: MY FILES -->
+        <section class="view" id="view-files">
+          <div class="card">
+            <div class="card-header">
+              <h2>Uploaded Files</h2>
+              <button type="button" class="btn btn-secondary btn-sm" id="refresh-files-btn">Refresh</button>
+            </div>
+            <div class="empty-state hidden" id="files-empty-state">
+              <div class="empty-icon" aria-hidden="true">📂</div>
+              <h3>No uploaded files yet</h3>
+              <p>Go to Studio or Audio to Summary to upload PDFs, DOCX documents, TXT notes, or audio recordings.</p>
+            </div>
+            <div class="table-wrap" id="files-table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Filename</th>
+                    <th>Type</th>
+                    <th>Size</th>
+                    <th>Words</th>
+                    <th>Status</th>
+                    <th>Uploaded</th>
+                    <th class="col-actions">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="files-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW: HISTORY -->
+        <section class="view" id="view-history">
+          <div class="card">
+            <div class="card-header">
+              <h2>Summary History</h2>
+              <div class="filter-bar">
+                <input type="search" id="history-search" class="input input-sm" placeholder="Search title, summary, or keywords…">
+                <select id="history-filter-type" class="input input-sm" aria-label="Filter by type">
+                  <option value="">All Types</option>
+                  <option value="lecture">Lecture</option>
+                  <option value="meeting">Meeting</option>
+                  <option value="document">Document</option>
+                </select>
+                <select id="history-filter-length" class="input input-sm" aria-label="Filter by length">
+                  <option value="">All Lengths</option>
+                  <option value="short">Short</option>
+                  <option value="detailed">Detailed</option>
+                </select>
+                <button type="button" class="btn btn-secondary btn-sm" id="history-refresh-btn">Apply</button>
+              </div>
+            </div>
+
+            <div class="empty-state hidden" id="history-empty-state">
+              <div class="empty-icon" aria-hidden="true">🔍</div>
+              <h3>No summaries found</h3>
+              <p>Generate your first AI summary in Studio, Live Meeting, or Audio to Summary.</p>
+            </div>
+
+            <div class="history-grid" id="history-grid"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Compact Footer Bar (Hover About & Help options to reveal details) -->
+      <footer class="site-footer" id="site-footer">
+        <div class="footer-compact-bar">
+          <span class="footer-copy">© 2026 NotePulse AI Technologies. All rights reserved.</span>
+
+          <div class="footer-hover-group">
+            <div class="footer-hover-item" id="footer-about-wrap">
+              <button type="button" class="footer-option-btn" id="footer-about-trigger" aria-expanded="false" aria-controls="footer-about">
+                About
+              </button>
+              <section class="footer-popover-card" id="footer-about" aria-labelledby="footer-about-heading">
+                <div class="footer-brand-row">
+                  <div class="brand-mark" aria-hidden="true">NP</div>
+                  <div>
+                    <h3 id="footer-about-heading">About NotePulse AI</h3>
+                    <span class="muted">Smart Meetings, Audio Transcription &amp; Summarization</span>
+                  </div>
+                </div>
+                <p class="footer-about-text">
+                  NotePulse AI is an intelligent meeting and lecture collaboration platform built for teams, students, and educators.
+                  Host live meetings with shareable invite links, real-time voice/video calls, and persistent live chat.
+                  Convert recorded speech, audio files, or documents into structured executive summaries, key points, and action items.
+                </p>
+              </section>
+            </div>
+
+            <div class="footer-hover-item" id="footer-help-wrap">
+              <button type="button" class="footer-option-btn" id="footer-help-trigger" aria-expanded="false" aria-controls="footer-help">
+                Help
+              </button>
+              <section class="footer-popover-card footer-popover-right" id="footer-help" aria-labelledby="footer-help-heading">
+                <h3 id="footer-help-heading">Help &amp; Contact Support</h3>
+                <p class="footer-help-intro">
+                  Need help starting a meeting, sharing invite links, or converting audio into summaries? Reach out anytime.
+                </p>
+                <div class="footer-contact-box">
+                  <div class="footer-contact-row">
+                    <span class="muted">Company:</span>
+                    <strong>NotePulse AI Technologies</strong>
+                  </div>
+                  <div class="footer-contact-row">
+                    <span class="muted">Support Email:</span>
+                    <a href="mailto:support@notepulseai.com" class="footer-email-link" id="footer-support-email">support@notepulseai.com</a>
+                    <button type="button" class="btn btn-secondary btn-sm" id="copy-support-email-btn">Copy Email</button>
+                  </div>
+                </div>
+                <ul class="footer-help-list">
+                  <li><strong>Start &amp; Share Meeting:</strong> Open Live Meeting, click Start Meeting, and share the invite link.</li>
+                  <li><strong>Audio to Summary:</strong> Record from mic or drop .mp3, .wav, .m4a, .webm, or .ogg to transcribe and summarize.</li>
+                  <li><strong>Export &amp; Security:</strong> Download summaries as PDF, DOCX, TXT, MD, or JSON.</li>
+                </ul>
+                <div class="footer-help-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" id="footer-test-mic-btn">🎙 Test Microphone</button>
+                  <span class="help-mic-status hidden" id="footer-mic-status"></span>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <div class="footer-quick-links">
+            <button type="button" class="footer-link-btn" data-footer-view="studio">Studio</button>
+            <button type="button" class="footer-link-btn" data-footer-view="meetings">Live Meeting</button>
+            <button type="button" class="footer-link-btn" data-footer-view="audio">Audio to Summary</button>
+            <button type="button" class="footer-link-btn" id="footer-scroll-top-btn">Back to Top ↑</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Authentication Modal -->
+  <div class="modal-overlay hidden" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="auth-modal-title">Sign in to NotePulse AI</h2>
+        <button type="button" class="alert-close" id="close-auth-modal" aria-label="Close authentication modal">×</button>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-mode="login">Sign In</button>
+        <button type="button" class="auth-tab" data-auth-mode="register">Create Account</button>
+      </div>
+
+      <form id="auth-form" class="stack-form">
+        <label class="field hidden" id="auth-name-field">
+          <span class="field-label">Full Name</span>
+          <input type="text" id="auth-name" class="input" minlength="2" maxlength="100" placeholder="Jane Doe">
+        </label>
+        <label class="field">
+          <span class="field-label">Email Address</span>
+          <input type="email" id="auth-email" class="input" required autocomplete="email" placeholder="you@example.com">
+        </label>
+        <label class="field">
+          <span class="field-label">Password</span>
+          <input type="password" id="auth-password" class="input" required minlength="8" autocomplete="current-password" placeholder="Min 8 chars (A-Z, a-z, 0-9)">
+        </label>
+        <div class="inline-error hidden" id="auth-error" role="alert"></div>
+        <button type="submit" class="btn btn-primary btn-block" id="auth-submit-btn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Extracted Text / Meeting Detail Preview Modal -->
+  <div class="modal-overlay hidden" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-modal-title">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <h2 id="preview-modal-title">Extracted Text Preview</h2>
+        <button type="button" class="alert-close" id="close-preview-modal" aria-label="Close preview">×</button>
+      </div>
+      <div class="preview-body">
+        <pre id="preview-text-content"></pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Security Modal -->
+  <div class="modal-overlay hidden" id="security-modal" role="dialog" aria-modal="true" aria-labelledby="security-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="security-modal-title">Account Security</h2>
+        <button type="button" class="alert-close" id="close-security-modal" aria-label="Close security modal">×</button>
+      </div>
+      <div class="info-modal-body">
+        <form id="change-password-form" class="stack-form">
+          <label class="field">
+            <span class="field-label">Current Password</span>
+            <input type="password" id="sec-current-password" class="input" required autocomplete="current-password">
+          </label>
+          <label class="field">
+            <span class="field-label">New Password</span>
+            <input type="password" id="sec-new-password" class="input" required minlength="8" autocomplete="new-password" placeholder="Min 8 chars with A-Z, a-z, 0-9">
+          </label>
+          <div class="inline-error hidden" id="security-error" role="alert"></div>
+          <button type="submit" class="btn btn-primary btn-block" id="change-password-btn">Update Password</button>
+        </form>
+
+        <div class="diagnostics-card">
+          <h4>Active Sessions</h4>
+          <p class="muted">Invalidate all previously issued tokens across all devices immediately.</p>
+          <button type="button" class="btn btn-danger btn-sm" id="logout-all-btn">Sign Out All Sessions</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="/js/script.js"></script>
+</body>
+</html>
